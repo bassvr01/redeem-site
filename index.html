@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Code Redeemer Hub — Full</title>
+<style>
+/* ---------- Basic theme & layout ---------- */
+:root{
+  --bg:#0b0f14; --panel:#0f1720; --accent:#5c7cfa; --muted:#94a3b8; --card:#111827; --success:#22c55e; --danger:#ef4444;
+}
+body { margin:0; font-family:Inter,ui-sans-serif,system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:var(--bg); color:#e6eef8; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+.app { display:flex; height:100vh; overflow:hidden; }
+.sidebar { width:260px; background:linear-gradient(180deg,var(--panel),#0b1220); padding:22px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); display:flex; flex-direction:column; gap:12px; }
+.brand { display:flex; gap:12px; align-items:center; }
+.logo { width:44px; height:44px; background:linear-gradient(135deg,var(--accent),#2dd4bf); border-radius:10px; box-shadow: 0 6px 20px rgba(92,124,250,0.12); }
+.title { font-weight:700; font-size:18px; letter-spacing:.2px; }
+.muted { color:var(--muted); font-size:13px; }
+.role-badge { padding:4px 10px; border-radius:999px; background:#0b1220; border:1px solid rgba(255,255,255,0.03); font-size:12px; display:inline-block; }
+
+.nav { margin-top:8px; display:flex; flex-direction:column; gap:8px; }
+.nav button { background:transparent; color:inherit; border:1px solid rgba(255,255,255,0.03); padding:10px 12px; text-align:left; border-radius:10px; cursor:pointer; transition:all .12s ease; }
+.nav button:hover { transform:translateY(-2px); border-color: rgba(92,124,250,0.25); box-shadow:0 6px 18px rgba(92,124,250,0.06); }
+.nav button.active { outline:0; border-color:var(--accent); box-shadow:0 10px 30px rgba(92,124,250,0.12); }
+
+.content { flex:1; padding:22px; overflow:auto; }
+.header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+.header .h-left { display:flex; gap:12px; align-items:center; }
+.header h1 { margin:0; font-size:20px; font-weight:700; }
+.header .controls { display:flex; gap:8px; align-items:center; }
+
+.grid { display:grid; gap:14px; }
+.grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.card { background:linear-gradient(180deg,#0f1724,#0b1220); border:1px solid rgba(255,255,255,0.03); padding:16px; border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,0.6); }
+.kpi { font-size:20px; font-weight:700; }
+.small { font-size:13px; color:var(--muted); }
+.row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+
+/* form elements */
+.input, select, textarea { width:100%; padding:10px 12px; background:transparent; border:1px solid rgba(255,255,255,0.04); border-radius:8px; color:inherit; }
+textarea { min-height:90px; resize:vertical; }
+.btn { padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.03); color:inherit; cursor:pointer; transition:all .12s ease; }
+.btn.primary { background:linear-gradient(90deg,var(--accent), #2dd4bf); color:#071025; border:none; box-shadow:0 8px 24px rgba(92,124,250,0.12); }
+.btn.ok { background:var(--success); color:#07210b; border:none; }
+.btn.warn { background:#f59e0b; color:#241b04; border:none; }
+.btn.danger { background:var(--danger); color:#fff; border:none; }
+
+/* tables */
+.table { width:100%; border-collapse:collapse; margin-top:8px; }
+.table th, .table td { padding:8px; border-bottom:1px solid rgba(255,255,255,0.03); text-align:left; font-size:13px; }
+
+/* tiny */
+.hidden { display:none; }
+.pill { padding:4px 8px; border-radius:999px; background:rgba(255,255,255,0.03); font-size:12px; }
+
+/* modal */
+.modal { position:fixed; inset:0; display:none; place-items:center; background:rgba(2,6,23,0.65); z-index:60; }
+.modal .panel { width:min(980px,94vw); max-height:92vh; overflow:auto; background:linear-gradient(180deg,#071226,#0f1724); border-radius:12px; padding:18px; border:1px solid rgba(255,255,255,0.03); }
+.modal.show { display:grid; }
+
+/* responsive tweaks */
+@media (max-width:900px){ .sidebar{ display:none;} .content{ padding:12px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <div class="title">Code Redeemer</div>
+        <div class="small muted">Redeemer • Shops • Admin</div>
+      </div>
+    </div>
+
+    <div>
+      <div id="userMini" class="muted">Not signed in</div>
+      <div style="margin-top:6px;"><span id="roleTag" class="role-badge">GUEST</span></div>
+    </div>
+
+    <div class="nav" id="nav">
+      <!-- buttons inserted dynamically -->
+    </div>
+
+    <div style="margin-top:auto;">
+      <div class="small muted">Theme</div>
+      <select id="themeSelect" class="input" style="margin-top:8px;">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+        <option value="neon">Neon</option>
+      </select>
+      <div style="margin-top:10px;" class="row">
+        <button id="saveTheme" class="btn">Save</button>
+        <button id="logoutBtn" class="btn" style="margin-left:auto;">Logout</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+    <header class="header">
+      <div class="h-left">
+        <h1>Code Redeemer Hub</h1>
+        <div class="small muted" id="subtitle">Professional local demo — single file</div>
+      </div>
+      <div class="controls">
+        <button id="btnRedeemer" class="btn">Redeemer</button>
+        <button id="btnShops" class="btn">Shops</button>
+        <button id="btnSupport" class="btn">Support</button>
+      </div>
+    </header>
+
+    <!-- AUTH PANEL -->
+    <section id="authPanel" class="card">
+      <div id="authInner">
+        <div style="display:flex;gap:12px;align-items:center;">
+          <input id="loginUser" class="input" placeholder="Username">
+          <input id="loginPass" type="password" class="input" placeholder="Password">
+          <button id="loginBtn" class="btn primary">Login</button>
+          <button id="signupBtn" class="btn">Signup</button>
+        </div>
+      </div>
+      <div id="userPanel" class="hidden" style="margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div id="welcomeUser" style="font-weight:700;"></div>
+            <div id="welcomeRole" class="small muted"></div>
+          </div>
+          <div style="text-align:right;">
+            <div class="small muted">Coins</div>
+            <div id="userCoins" style="font-weight:700;font-size:18px;">0</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button id="dailyBtn" class="btn">Daily +</button>
+          <button id="miniBtn" class="btn">Mini-game</button>
+          <button id="goRedeem" class="btn">Go Redeemer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboardPanel" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:18px;font-weight:700;">Dashboard</div>
+          <div class="small muted" id="dashboardSub">Overview & quick actions</div>
+        </div>
+        <div>
+          <span class="pill" id="memberBadge">Guest</span>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;" class="grid cols-3">
+        <div class="card" style="background:transparent;border:none;padding:12px;">
+          <div class="small muted">Total Codes</div>
+          <div class="kpi" id="kpiTotal">0</div>
+        </div>
+        <div class="card" style="background:transparent;border:none;padding:12px;">
+          <div class="small muted">Active Codes</div>
+          <div class="kpi" id="kpiActive">0</div>
+        </div>
+        <div class="card" style="background:transparent;border:none;padding:12px;">
+          <div class="small muted">Total Stock</div>
+          <div class="kpi" id="kpiStock">0</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="small muted">Recent activity</div>
+        <div id="recentActivity" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- REDEEMER -->
+    <section id="redeemerPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Code Redeemer</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input id="redeemInput" class="input" placeholder="Paste code here">
+        <button id="redeemBtn" class="btn primary">Redeem</button>
+        <div id="redeemResult" class="small muted"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <h3 style="margin:0 0 8px 0;">Public Catalog</h3>
+        <div class="small muted">Users will see <b>only the Name</b> of codes where admins set <b>Viewable</b>. Codes themselves are hidden from users.</div>
+        <div id="catalogList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- SHOPS -->
+    <section id="shopsPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Shops</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <h4 style="margin:0 0 6px 0;">Normal Shop</h4>
+          <div id="normalShopList" class="small muted"></div>
+        </div>
+        <div class="card">
+          <h4 style="margin:0 0 6px 0;">Premium Shop</h4>
+          <div id="premiumShopList" class="small muted"></div>
+        </div>
+        <div class="card">
+          <h4 style="margin:0 0 6px 0;">Coin Shop</h4>
+          <div id="coinShopList" class="small muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section id="supportPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Support</h2>
+      <textarea id="supportMsg" class="input" placeholder="Describe your issue..."></textarea>
+      <div style="margin-top:8px;">
+        <input id="supportName" class="input" placeholder="Your username (auto if logged in)">
+        <button id="sendTicket" class="btn primary" style="margin-top:8px;">Send Ticket</button>
+      </div>
+      <div style="margin-top:12px;">
+        <h4>My Tickets</h4>
+        <div id="ticketList"></div>
+      </div>
+    </section>
+
+    <!-- REQUESTS -->
+    <section id="requestsPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Game / Item Requests</h2>
+      <input id="reqName" class="input" placeholder="Your username (auto if logged in)">
+      <input id="reqTitle" class="input" placeholder="Game or item title">
+      <textarea id="reqNotes" class="input" placeholder="Notes or why you'd like it"></textarea>
+      <button id="sendRequest" class="btn primary">Submit Request</button>
+      <div style="margin-top:12px;">
+        <h4>My Requests</h4>
+        <div id="myRequests"></div>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="chatPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Global Chat</h2>
+      <div id="chatBox" style="height:180px; overflow:auto; background:rgba(255,255,255,0.01); padding:8px; border-radius:8px;"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input id="chatInput" class="input" placeholder="Say hi — keep it clean." />
+        <button id="sendChatBtn" class="btn primary">Send</button>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="adminPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Admin Panel</h2>
+
+      <div>
+        <h4 style="margin:0 0 6px 0;">Add Code (Admin / Master / Owner)</h4>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <input id="addCode_code" class="input" placeholder="Code (unique)">
+          <input id="addCode_reward" class="input" placeholder="Reward (coins / key / days / 'perm')">
+          <input id="addCode_name" class="input" placeholder="Name (what users will see)">
+          <select id="addCode_type" class="input">
+            <option value="reward">Reward (text)</option>
+            <option value="coins">Coins</option>
+            <option value="premium">Premium (days or 'perm')</option>
+          </select>
+          <input id="addCode_stock" class="input" placeholder="Stock (number)">
+          <input id="addCode_category" class="input" placeholder="Category (optional)">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+          <label style="display:flex;align-items:center;gap:6px;"><input id="addCode_viewable" type="checkbox"> Viewable to users?</label>
+          <button id="addCode_btn" class="btn ok">Add / Update Code</button>
+          <button id="exportCSV" class="btn">Export Codes CSV</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>All Codes (Admins see full)</h4>
+        <div style="max-height:260px; overflow:auto;">
+          <table class="table" id="codesTable">
+            <thead><tr><th>Code</th><th>Type</th><th>Reward</th><th>Name</th><th>Stock</th><th>Viewable</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>Tickets & Requests</h4>
+        <div style="display:flex;gap:12px;">
+          <div style="flex:1;">
+            <h5>Tickets</h5>
+            <div id="adminTickets" style="max-height:200px; overflow:auto;"></div>
+          </div>
+          <div style="flex:1;">
+            <h5>Requests</h5>
+            <div id="adminRequests" style="max-height:200px; overflow:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MASTER PANEL -->
+    <section id="masterPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Master Panel (741132)</h2>
+
+      <div>
+        <h4>Add Admin Code</h4>
+        <div style="display:flex;gap:8px;">
+          <input id="master_newAdminCode" class="input" placeholder="Admin code (redeemable)">
+          <button id="master_addAdminCode" class="btn ok">Add Admin Code</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>Categories</h4>
+        <div style="display:flex;gap:8px;">
+          <input id="master_newCategory" class="input" placeholder="Category name">
+          <button id="master_addCategory" class="btn">Add Category</button>
+        </div>
+        <div id="categoryList" style="margin-top:8px;"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>Normal Shop Management</h4>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <input id="ns_name" class="input" placeholder="Item name">
+          <input id="ns_price" class="input" placeholder="Price (coins)">
+          <input id="ns_stock" class="input" placeholder="Stock">
+        </div>
+        <div style="margin-top:8px;"><button id="ns_add" class="btn ok">Add / Update Normal Shop Item</button></div>
+        <div id="ns_table" style="margin-top:8px;max-height:160px;overflow:auto;"></div>
+      </div>
+    </section>
+
+    <!-- OWNER PANEL -->
+    <section id="ownerPanel" class="card hidden">
+      <h2 style="margin:0 0 8px 0;">Owner Panel</h2>
+
+      <div>
+        <h4>Premium Shop Management</h4>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <input id="ps_name" class="input" placeholder="Premium item name (theme etc)">
+          <input id="ps_price" class="input" placeholder="Price (coins)">
+          <input id="ps_stock" class="input" placeholder="Stock">
+        </div>
+        <div style="margin-top:8px;"><button id="ps_add" class="btn ok">Add Premium Item</button></div>
+        <div id="ps_table" style="margin-top:8px;max-height:160px;overflow:auto;"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>System Settings</h4>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <input id="set_daily" class="input" placeholder="Daily coins (default 50)">
+          <input id="set_minireward" class="input" placeholder="Mini-game reward / click">
+          <input id="set_prem1" class="input" placeholder="1-day Premium cost (coins)">
+        </div>
+        <div style="margin-top:8px;"><button id="saveSettings" class="btn ok">Save Settings</button> <button id="factoryReset" class="btn danger">Factory Reset</button></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h4>God Logs</h4>
+        <div id="godLogs" style="max-height:220px; overflow:auto;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div id="modal" class="modal">
+  <div class="panel card">
+    <div id="modalContent"></div>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+      <button id="modalClose" class="btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================
+  Full single-file Code Redeemer
+  - Only functional change: Admins can set viewable=true/false.
+  - Users see only Name when viewable=true; they never see codes or rewards.
+============================ */
+
+/* ---------- Storage keys ---------- */
+const LS = {
+  users: 'cr_users_v1',
+  session: 'cr_session_v1',
+  codes: 'cr_codes_v1',
+  cats: 'cr_cats_v1',
+  adminCodes: 'cr_admincodes_v1',
+  shops: 'cr_shops_v1',
+  tickets: 'cr_tickets_v1',
+  reqs: 'cr_reqs_v1',
+  giveaways: 'cr_give_v1',
+  logs: 'cr_logs_v1',
+  chat: 'cr_chat_v1',
+  settings: 'cr_settings_v1'
+};
+
+/* ---------- Load / Save ---------- */
+function load(key){ try{ return JSON.parse(localStorage.getItem(key)); } catch(e){ return null; } }
+function save(key,val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+/* ---------- Default data ---------- */
+let users = load(LS.users) || {};
+let sessionUser = load(LS.session) || null;
+let codes = load(LS.codes) || [];
+let cats = load(LS.cats) || ["Cheap Xbox Games","Cheap Playstation Games","Cheap Steam Games","Roblox Grow a Garden Items","Roblox Steal a Brainrot Items"];
+let adminCodes = load(LS.adminCodes) || []; // strings that grant admin when redeemed
+let shops = load(LS.shops) || { normal: [], premium: [], coin: [] };
+let tickets = load(LS.tickets) || [];
+let reqs = load(LS.reqs) || [];
+let giveaways = load(LS.giveaways) || [];
+let logs = load(LS.logs) || [];
+let chat = load(LS.chat) || [];
+let settings = load(LS.settings) || { daily:50, miniReward:5, premCosts:{1:150,3:300,7:600,30:1800,perm:5000} };
+
+/* ---------- Helpers ---------- */
+function uid(){ return 'id-'+Math.random().toString(36).slice(2,10); }
+function now(){ return Date.now(); }
+function fmt(ts){ return ts ? new Date(ts).toLocaleString() : '-'; }
+function isLogged(){ return !!sessionUser; }
+function cur(){ return sessionUser ? users[sessionUser] : null; }
+function isAdminUser(){ return cur() && ['admin','master','owner'].includes(cur().role); }
+function isMasterUser(){ return cur() && ['master','owner'].includes(cur().role); }
+function isOwnerUser(){ return cur() && cur().role === 'owner'; }
+function isPremiumUser(){ return cur() && (cur().premiumUntil || 0) > Date.now(); }
+function pushLog(msg,user){ logs.push({t:Date.now(), user:user||sessionUser, msg}); save(LS.logs, logs); refreshLogsUI(); }
+
+/* ---------- Seed initial (if empty) ---------- */
+(function seed(){
+  if(Object.keys(users).length === 0){
+    users['owner'] = { password: 'owner', role: 'owner', coins: 1000, premiumUntil:0, theme:'dark', ulogs:[] };
+    users['demo'] = { password: 'demo', role: 'normal', coins: 50, premiumUntil:0, theme:'dark', ulogs:[] };
+    save(LS.users, users);
+  }
+  if(codes.length === 0){
+    codes.push({ id:uid(), code:"WELCOME-100", type:"coins", reward:"100", name:"Welcome Pack (100 coins)", uses:null, expiresAt:null, stock:9999, category:null, viewable:true, createdAt:now(), redeemed:[] });
+    codes.push({ id:uid(), code:"PREM-7", type:"premium", reward:"7", name:"7 Day Premium", uses:50, expiresAt:null, stock:50, category:null, viewable:true, createdAt:now(), redeemed:[] });
+    codes.push({ id:uid(), code:"SECRET-1", type:"reward", reward:"SECRET-KEY-XYZ", name:"Hidden Secret Drop", uses:5, expiresAt:null, stock:5, category:null, viewable:false, createdAt:now(), redeemed:[] });
+    save(LS.codes, codes);
+  }
+  // seed shops
+  if((shops.normal||[]).length === 0){
+    shops.normal.push({ id:uid(), name:"Cheap Xbox Key", price:200, stock:10, category:"Cheap Xbox Games", desc:"Discount Xbox key" });
+    shops.normal.push({ id:uid(), name:"Steam Discount Pack", price:150, stock:20, category:"Cheap Steam Games", desc:"Steam coupon pack" });
+    save(LS.shops, shops);
+  }
+  save(LS.cats, cats);
+})();
+
+/* ---------- UI Elements ---------- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+/* ---------- NAV BUILD ---------- */
+function buildNav(){
+  const nav = $('#nav');
+  nav.innerHTML = '';
+  if(!isLogged()){
+    const b = document.createElement('button'); b.textContent = 'Sign in / Sign up'; b.onclick = ()=>scrollTo('#authPanel'); nav.appendChild(b);
+    return;
+  }
+  // Always visible
+  const show = (id, label) => {
+    const btn = document.createElement('button'); btn.textContent = label; btn.dataset.target=id;
+    btn.onclick = ()=>showSection(id);
+    nav.appendChild(btn);
+  };
+  show('dashboardPanel','Dashboard');
+  show('redeemerPanel','Redeemer');
+  show('shopsPanel','Shops');
+  show('supportPanel','Support');
+  show('requestsPanel','Requests');
+  show('chatPanel','Chat');
+  // Premium shop: visible to premium or elevated roles
+  if(isPremiumUser() || isAdminUser() || isMasterUser() || isOwnerUser()) show('shopsPanel','Shops');
+  if(isAdminUser()) show('adminPanel','Admin Panel');
+  if(isMasterUser()) show('masterPanel','Master Panel');
+  if(isOwnerUser()) show('ownerPanel','Owner Panel');
+  const logoutBtn = document.createElement('button'); logoutBtn.textContent='Logout'; logoutBtn.onclick = logout; nav.appendChild(logoutBtn);
+}
+
+/* ---------- Show section ---------- */
+function hideAllSections(){
+  const sections = ['dashboardPanel','redeemerPanel','shopsPanel','supportPanel','requestsPanel','chatPanel','adminPanel','masterPanel','ownerPanel','authPanel'];
+  sections.forEach(s => { const el = document.getElementById(s); if(el) el.classList.add('hidden'); });
+}
+function showSection(id){
+  hideAllSections();
+  const el = document.getElementById(id);
+  if(el) el.classList.remove('hidden');
+  // highlight nav
+  $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.target === id));
+  // special renders
+  if(id === 'dashboardPanel') renderDashboard();
+  if(id === 'redeemerPanel') renderCatalog();
+  if(id === 'shopsPanel') renderShops();
+  if(id === 'adminPanel') renderAdminCodesTable();
+  if(id === 'masterPanel') renderMaster();
+  if(id === 'ownerPanel') renderOwner();
+  if(id === 'chatPanel') refreshChatUI();
+  if(id === 'supportPanel') renderMyTickets();
+  if(id === 'requestsPanel') renderMyRequests();
+}
+
+/* ---------- Auth ---------- */
+$('#signupBtn').addEventListener('click', ()=>{
+  const u = $('#loginUser').value.trim() || prompt('Choose username');
+  const p = $('#loginPass').value || prompt('Choose password');
+  if(!u || !p) return alert('username + password required');
+  if(users[u]) return alert('User exists');
+  users[u] = { password:p, role:'normal', coins:0, premiumUntil:0, theme:'dark', ulogs:[] };
+  save(LS.users, users);
+  pushLog('signup', u);
+  alert('Account created. Now login.');
+});
+$('#loginBtn').addEventListener('click', ()=>{
+  const u = $('#loginUser').value.trim(), p = $('#loginPass').value;
+  if(!u || !p) return alert('enter credentials');
+  if(!users[u] || users[u].password !== p) return alert('invalid credentials');
+  sessionUser = u; save(LS.session, sessionUser);
+  pushLog('login', sessionUser);
+  $('#loginUser').value=''; $('#loginPass').value='';
+  refreshUIForSession();
+});
+function logout(){
+  sessionUser = null; localStorage.removeItem(LS.session);
+  pushLog('logout');
+  refreshUIForSession();
+}
+
+/* ---------- Dashboard ---------- */
+function renderDashboard(){
+  $('#kpiTotal').textContent = codes.length;
+  $('#kpiActive').textContent = codes.filter(c => !c.expiresAt || c.expiresAt > Date.now()).length;
+  $('#kpiStock').textContent = codes.reduce((s,c) => s + (c.stock||0),0);
+  const recent = logs.slice().reverse().slice(0,8).map(l => `${new Date(l.t).toLocaleString()} • ${l.user||'-'} • ${l.msg}`);
+  $('#recentActivity').innerHTML = recent.map(r => `<div class="small">${r}</div>`).join('');
+  $('#welcomeUser').textContent = sessionUser;
+  $('#welcomeRole').textContent = users[sessionUser].role ? users[sessionUser].role.toUpperCase() : 'NORMAL';
+  $('#userCoins').textContent = users[sessionUser].coins || 0;
+  $('#memberBadge').textContent = users[sessionUser].role ? users[sessionUser].role.toUpperCase() : 'GUEST';
+}
+
+/* ---------- Codes: Add / Render / Redeem ---------- */
+/* ADMIN adds codes with "viewable" flag */
+$('#addCode_btn').addEventListener('click', ()=>{
+  if(!isAdminUser()) return alert('Admins only');
+  const code = $('#addCode_code').value.trim();
+  const reward = $('#addCode_reward').value.trim();
+  const name = $('#addCode_name').value.trim();
+  const type = $('#addCode_type').value;
+  const stock = parseInt($('#addCode_stock').value) || null;
+  const category = $('#addCode_category').value.trim() || null;
+  const viewable = !!$('#addCode_viewable').checked;
+  if(!code || !name) return alert('code + name required');
+  // upsert by code
+  const idx = codes.findIndex(c=>c.code === code);
+  const obj = { id: idx>=0 ? codes[idx].id : uid(), code, type, reward, name, stock, category, viewable, createdAt: now(), redeemed: codes[idx] ? codes[idx].redeemed : [] };
+  if(idx>=0) codes[idx] = obj; else codes.push(obj);
+  save(LS.codes, codes);
+  pushLog(`added/updated code ${code}`, sessionUser);
+  // clear UI
+  $('#addCode_code').value=''; $('#addCode_reward').value=''; $('#addCode_name').value=''; $('#addCode_stock').value=''; $('#addCode_category').value='';
+  renderAdminCodesTable(); renderCatalog();
+});
+
+/* Render catalog for users: show NAME only if viewable === true */
+function renderCatalog(){
+  const container = $('#catalogList');
+  container.innerHTML = '';
+  // show only codes where viewable = true
+  const publicCodes = codes.filter(c => c.viewable);
+  if(publicCodes.length === 0){ container.innerHTML = '<div class="small muted">No public items available.</div>'; return; }
+  publicCodes.forEach(c => {
+    const div = document.createElement('div'); div.className = 'card'; div.style.marginBottom='8px';
+    const stock = typeof c.stock === 'number' ? `Stock: ${c.stock}` : 'Stock: ∞';
+    const cat = c.category ? ` • ${c.category}` : '';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700">${c.name}</div><div class="small muted" style="margin-top:4px;">${stock}${cat}</div></div><button class="btn" data-id="${c.id}">Details</button></div>`;
+    div.querySelector('button').addEventListener('click', ()=> {
+      // show modal with info - but do NOT reveal code or reward to users
+      const html = `<h3>${c.name}</h3><p class="small muted">${stock}${cat}</p><p class="small muted">This item was made visible by Admin. To redeem, you need the code or purchase via shop.</p>`;
+      showModal(html);
+    });
+    container.appendChild(div);
+  });
+}
+
+/* Admin table render — admins see code + reward + name + viewable */
+function renderAdminCodesTable(){
+  const tbody = $('#codesTable tbody');
+  tbody.innerHTML = '';
+  codes.forEach((c,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.code}</td><td>${c.type}</td><td>${c.reward}</td><td>${c.name}</td><td>${c.stock??'∞'}</td><td>${c.viewable?'Yes':'No'}</td>
+      <td><button class="btn" data-i="${i}" data-action="edit">Edit</button> <button class="btn danger" data-i="${i}" data-action="del">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('button[data-action="del"]').forEach(b => {
+    b.addEventListener('click', ()=> {
+      if(!isAdminUser()) return alert('Admins only');
+      const i = parseInt(b.dataset.i); if(!confirm('Delete code?')) return;
+      pushLog(`deleted code ${codes[i].code}`, sessionUser);
+      codes.splice(i,1); save(LS.codes, codes); renderAdminCodesTable(); renderCatalog();
+    });
+  });
+  tbody.querySelectorAll('button[data-action="edit"]').forEach(b => {
+    b.addEventListener('click', ()=> {
+      if(!isAdminUser()) return alert('Admins only');
+      const i = parseInt(b.dataset.i); const c = codes[i];
+      $('#addCode_code').value = c.code; $('#addCode_reward').value = c.reward; $('#addCode_name').value = c.name; $('#addCode_stock').value = c.stock || ''; $('#addCode_category').value = c.category || ''; $('#addCode_viewable').checked = !!c.viewable;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+/* Redeem logic: accept master/admin special codes and general codes */
+$('#redeemBtn').addEventListener('click', ()=>{
+  const input = $('#redeemInput').value.trim();
+  if(!input) return alert('Enter a code');
+  // master code
+  if(input === '741132'){
+    if(!isLogged()) return alert('Log in first');
+    users[sessionUser].role = 'master'; save(LS.users, users); pushLog('promoted to MASTER', sessionUser); refreshUIForSession(); alert('You are now MASTER.');
+    return;
+  }
+  // check admin codes
+  if(adminCodes.includes(input)){
+    if(!isLogged()) return alert('Log in first');
+    users[sessionUser].role = 'admin'; save(LS.users, users); pushLog('promoted to ADMIN via admin code', sessionUser); refreshUIForSession(); alert('You are now ADMIN.');
+    return;
+  }
+  // find code
+  const c = codes.find(x => x.code === input);
+  if(!c) return alert('Invalid code');
+  if(c.expiresAt && Date.now() > c.expiresAt) return alert('Code expired');
+  if(typeof c.stock === 'number' && c.stock <= 0) return alert('Out of stock');
+  // apply
+  if(c.type === 'coins'){
+    const amt = parseInt(c.reward) || 0;
+    if(!isLogged()) return alert('Log in to get coins');
+    users[sessionUser].coins = (users[sessionUser].coins||0) + amt;
+    pushLog(`${sessionUser} redeemed ${c.code} for +${amt} coins`, sessionUser);
+    alert('Received ' + amt + ' coins');
+  } else if(c.type === 'premium'){
+    if(!isLogged()) return alert('Log in to get premium');
+    const days = (c.reward + '').toLowerCase() === 'perm' ? 36500 : parseInt(c.reward) || 0;
+    const ms = days * 24*60*60*1000;
+    users[sessionUser].premiumUntil = Math.max(users[sessionUser].premiumUntil || 0, Date.now()) + ms;
+    pushLog(`${sessionUser} redeemed ${c.code} for premium ${days}d`, sessionUser);
+    alert('Premium added: ' + (days === 36500 ? 'Permanent' : days + ' days'));
+  } else {
+    // reward text: show the reward to the redeemer only
+    alert('Reward: ' + c.reward);
+    pushLog(`${sessionUser || 'Guest'} redeemed ${c.code} for reward`, sessionUser);
+  }
+  // record redemption and decrement stock
+  c.redeemed = c.redeemed || []; c.redeemed.push({ user: sessionUser || 'Guest', time: Date.now() });
+  if(typeof c.stock === 'number') c.stock = Math.max(0, c.stock - 1);
+  save(LS.codes, codes); renderAdminCodesTable(); renderCatalog();
+});
+
+/* ---------- Shops ---------- */
+function renderShops(){
+  const ns = $('#normalShopList'); ns.innerHTML = ''; (shops.normal||[]).forEach(it => {
+    const div = document.createElement('div'); div.className='card'; div.style.marginBottom='8px';
+    div.innerHTML = `<div style="font-weight:700">${it.name}</div><div class="small muted">${it.desc||''} • ${it.category||''}</div><div class="small muted">Price: ${it.price} • Stock: ${it.stock??'∞'}</div>`;
+    const buy = document.createElement('button'); buy.className='btn'; buy.textContent='Buy'; buy.addEventListener('click', ()=> buyItem('normal', it.id));
+    div.appendChild(buy); ns.appendChild(div);
+  });
+  const ps = $('#premiumShopList'); ps.innerHTML=''; (shops.premium||[]).forEach(it=>{ const d=document.createElement('div'); d.className='card'; d.style.marginBottom='8px'; d.innerHTML=`<div style="font-weight:700">${it.name}</div><div class="small muted">Price: ${it.price} • Stock: ${it.stock??'∞'}</div>`; const b=document.createElement('button'); b.className='btn'; b.textContent='Buy'; b.addEventListener('click', ()=> buyItem('premium',it.id)); d.appendChild(b); ps.appendChild(d); });
+  const cs = $('#coinShopList'); cs.innerHTML=''; (shops.coin||[]).forEach(it=>{ const d=document.createElement('div'); d.className='card'; d.style.marginBottom='8px'; d.innerHTML=`<div style="font-weight:700">${it.name}</div><div class="small muted">Price: ${it.price} • Stock: ${it.stock??'∞'}</div>`; const b=document.createElement('button'); b.className='btn'; b.textContent='Buy with coins'; b.addEventListener('click', ()=> buyItem('coin', it.id)); d.appendChild(b); cs.appendChild(d); });
+}
+function buyItem(shopKey, id){
+  if(!isLogged()) return alert('Login required');
+  const list = shops[shopKey] || [];
+  const item = list.find(x => x.id === id);
+  if(!item) return alert('Item not found');
+  if(item.stock !== null && item.stock <= 0) return alert('Out of stock');
+  if((users[sessionUser].coins||0) < item.price) return alert('Not enough coins');
+  users[sessionUser].coins -= item.price;
+  if(typeof item.stock === 'number') item.stock--;
+  save(LS.users, users);
+  save(LS.shops, shops);
+  pushLog(`${sessionUser} bought ${item.name} from ${shopKey}`, sessionUser);
+  renderShops();
+  alert('Purchase successful');
+}
+
+/* ---------- Tickets & Requests ---------- */
+$('#sendTicket').addEventListener('click', ()=>{
+  const name = $('#supportName').value.trim() || sessionUser || 'Guest';
+  const msg = $('#supportMsg').value.trim();
+  if(!msg) return alert('Enter message');
+  tickets.push({ id: uid(), user:name, msg, status:'Open', t:now(), replies:[] }); save(LS.tickets, tickets);
+  pushLog(`ticket by ${name}`, name);
+  $('#supportMsg').value=''; renderMyTickets();
+  alert('Ticket submitted');
+});
+function renderMyTickets(){
+  const dest = $('#ticketList'); dest.innerHTML = '';
+  const mine = tickets.filter(t => t.user === (sessionUser || $('#supportName').value.trim()));
+  mine.forEach(t => dest.innerHTML += `<div class="card" style="margin-bottom:8px;"><div style="font-weight:700">${t.msg}</div><div class="small muted">${t.status} • ${new Date(t.t).toLocaleString()}</div></div>`);
+}
+
+/* Requests */
+$('#sendRequest').addEventListener('click', ()=>{
+  const user = $('#reqName').value.trim() || sessionUser || 'Guest';
+  const title = $('#reqTitle').value.trim();
+  const notes = $('#reqNotes').value.trim();
+  if(!title) return alert('Enter a title');
+  reqs.push({ id:uid(), user, title, notes, status:'Open', t:now(), premium: isPremiumUser() }); save(LS.reqs, reqs);
+  pushLog(`request by ${user}`, user);
+  $('#reqTitle').value=''; $('#reqNotes').value=''; renderMyRequests();
+  alert('Request sent');
+});
+function renderMyRequests(){
+  const dest = $('#myRequests'); dest.innerHTML = '';
+  const mine = reqs.filter(r => r.user === (sessionUser || $('#reqName').value.trim()));
+  mine.forEach(r => dest.innerHTML += `<div class="card" style="margin-bottom:8px;"><div style="font-weight:700">${r.title}</div><div class="small muted">${r.status} • ${new Date(r.t).toLocaleString()}</div><div class="small muted">${r.notes}</div></div>`);
+}
+
+/* ---------- Chat ---------- */
+$('#sendChatBtn').addEventListener('click', ()=>{
+  if(!isLogged()) return alert('Login to chat');
+  const msg = $('#chatInput').value.trim(); if(!msg) return;
+  chat.push({ user: sessionUser, msg, t: now() }); save(LS.chat, chat); $('#chatInput').value=''; refreshChatUI();
+});
+function refreshChatUI(){
+  const box = $('#chatBox'); box.innerHTML = '';
+  const arr = load(LS.chat) || [];
+  arr.slice().reverse().slice(0,80).reverse().forEach(m => box.innerHTML += `<div style="margin-bottom:6px;"><b>${m.user}</b>: <span class="small muted">${m.msg}</span> <div class="small muted">${new Date(m.t).toLocaleString()}</div></div>`);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- Giveaways (simple) ---------- */
+function createGiveaway(title, endsTs, winners){
+  giveaways.push({ id:uid(), title, endsTs, winners, entries:[], createdAt: now() });
+  save(LS.giveaways, giveaways);
+  pushLog(`giveaway created: ${title}`, sessionUser);
+}
+function joinGiveaway(id){
+  if(!isLogged()) return alert('Login to enter');
+  const g = giveaways.find(g=>g.id===id);
+  if(!g) return alert('Giveaway not found');
+  if(!g.entries.includes(sessionUser)) g.entries.push(sessionUser);
+  save(LS.giveaways, giveaways);
+  pushLog(`${sessionUser} joined giveaway ${g.title}`, sessionUser);
+}
+function drawGiveaway(id){
+  const g = giveaways.find(g=>g.id===id); if(!g) return alert('not found');
+  const pool = g.entries.slice();
+  if(pool.length === 0) return alert('No entries');
+  const winners = [];
+  for(let i=0;i<(g.winners||1);i++){
+    const r = Math.floor(Math.random()*pool.length);
+    winners.push(pool.splice(r,1)[0]);
+  }
+  alert('Winners: ' + winners.join(', '));
+  pushLog(`giveaway ${g.title} winners: ${winners.join(', ')}`, sessionUser);
+}
+
+/* ---------- Mini-game ---------- */
+let gmTimer = null; let gmClicks = 0; let gmTime = 10;
+$('#miniBtn').addEventListener('click', ()=>{
+  if(!isLogged()) return alert('Login to play');
+  showModal(`<h3>Clicker Mini-Game</h3><p class="small muted">Click the button for ${gmTime}s — you earn clicks × miniReward coins.</p><div style="display:flex;gap:8px;"><button id="gmStart" class="btn ok">Start</button><button id="gmCloseModal" class="btn">Close</button></div><div id="gmArea" style="margin-top:12px;"></div>`);
+  $('#gmStart').addEventListener('click', ()=> startGM());
+  $('#gmCloseModal').addEventListener('click', ()=> closeModal());
+});
+function startGM(){
+  gmClicks = 0; let t = gmTime;
+  $('#gmArea').innerHTML = `<div style="display:flex;gap:8px;align-items:center;"><div style="font-weight:700">Clicks: <span id="gmCount">0</span></div><div style="margin-left:auto">Time: <span id="gmClock">${t}</span>s</div></div><div style="margin-top:8px;"><button id="gmClickBtn" class="btn primary">CLICK</button></div>`;
+  const clk = $('#gmClickBtn'); clk.addEventListener('click', ()=> { gmClicks++; $('#gmCount').textContent = gmClicks; });
+  const interval = setInterval(()=> { t--; $('#gmClock').textContent = t; if(t<=0){ clearInterval(interval); closeModal(); const reward = gmClicks * settings.miniReward; users[sessionUser].coins = (users[sessionUser].coins||0) + reward; save(LS.users, users); pushLog(`mini-game: +${reward}`, sessionUser); alert('You earned ' + reward + ' coins'); refreshUIForSession(); } }, 1000);
+}
+
+/* ---------- Master / Owner tools ---------- */
+$('#master_addAdminCode').addEventListener('click', ()=> {
+  if(!isMasterUser()) return alert('Master required');
+  const code = $('#master_newAdminCode').value.trim(); if(!code) return alert('enter code');
+  adminCodes.push(code); save(LS.adminCodes, adminCodes); $('#master_newAdminCode').value=''; pushLog('admin code added', sessionUser);
+});
+$('#master_addCategory').addEventListener('click', ()=> {
+  if(!isMasterUser()) return alert('Master required');
+  const c = $('#master_newCategory').value.trim(); if(!c) return;
+  cats.push(c); save(LS.cats, cats); $('#master_newCategory').value=''; pushLog('category added', sessionUser); renderMaster();
+});
+
+/* Normal shop management by Master */
+$('#ns_add').addEventListener('click', ()=> {
+  if(!isMasterUser()) return alert('Master only');
+  const name = $('#ns_name').value.trim(); const price = parseInt($('#ns_price').value)||0; const stock = $('#ns_stock').value===''?null:parseInt($('#ns_stock').value);
+  if(!name) return alert('name required');
+  const id = uid();
+  shops.normal.push({ id, name, price, stock, desc:'Added by Master', category:null });
+  save(LS.shops, shops); $('#ns_name').value=''; $('#ns_price').value=''; $('#ns_stock').value=''; renderShops(); pushLog('normal shop item added', sessionUser);
+});
+
+/* Owner premium shop add */
+$('#ps_add').addEventListener('click', ()=> {
+  if(!isOwnerUser()) return alert('Owner only');
+  const name = $('#ps_name').value.trim(); const price = parseInt($('#ps_price').value)||0; const stock = $('#ps_stock').value===''?null:parseInt($('#ps_stock').value);
+  if(!name) return alert('name required');
+  shops.premium.push({ id: uid(), name, price, stock, desc:'Premium item' });
+  save(LS.shops, shops); $('#ps_name').value=''; $('#ps_price').value=''; $('#ps_stock').value=''; renderShops(); pushLog('premium item added', sessionUser);
+});
+
+/* Owner settings */
+$('#saveSettings').addEventListener('click', ()=> {
+  if(!isOwnerUser()) return alert('Owner only');
+  settings.daily = parseInt($('#set_daily').value) || settings.daily;
+  settings.miniReward = parseInt($('#set_minireward').value) || settings.miniReward;
+  settings.premCosts[1] = parseInt($('#set_prem1').value) || settings.premCosts[1];
+  save(LS.settings, settings);
+  pushLog('settings updated', sessionUser);
+  alert('Saved');
+});
+$('#factoryReset').addEventListener('click', ()=> {
+  if(!confirm('Factory reset everything?')) return;
+  localStorage.clear(); location.reload();
+});
+
+/* ---------- Logs ---------- */
+function refreshLogsUI(){
+  // admin logs area
+  const gl = $('#godLogs'); if(gl){ gl.innerHTML = logs.slice().reverse().slice(0,200).map(l=>`<div class="small muted">${new Date(l.t).toLocaleString()} • ${l.user||'-'} • ${l.msg}</div>`).join(''); }
+}
+
+/* ---------- UI helpers ---------- */
+function refreshUIForSession(){
+  // update sidebar
+  $('#userMini').textContent = sessionUser || 'Not signed in';
+  $('#roleTag').textContent = sessionUser ? (users[sessionUser].role || 'normal').toUpperCase() : 'GUEST';
+  if(sessionUser){
+    document.querySelectorAll('#nav button').forEach(b => b.remove());
+    buildNav();
+    $('#authInner').style.display = 'none'; $('#userPanel').classList.remove('hidden'); $('#dashboardPanel').classList.remove('hidden');
+    $('#loginBtn').style.display = 'none'; $('#signupBtn').style.display = 'none';
+    $('#welcomeUser').textContent = sessionUser; $('#welcomeRole').textContent = users[sessionUser].role || 'normal';
+  } else {
+    document.querySelectorAll('#nav button').forEach(b => b.remove());
+    buildNav();
+    $('#authInner').style.display = 'block'; $('#userPanel').classList.add('hidden'); hideAllSections(); $('#authPanel').classList.remove('hidden');
+  }
+  // show appropriate nav
+  renderShops(); renderCatalog(); renderAdminCodesTable(); renderMaster(); renderOwner(); refreshLogsUI(); refreshChatUI(); renderDashboard();
+}
+
+/* ---------- Modal ---------- */
+function showModal(html){
+  $('#modalContent').innerHTML = html;
+  $('#modal').classList.add('show');
+  $('#modalClose').onclick = ()=> closeModal();
+}
+function closeModal(){ $('#modal').classList.remove('show'); $('#modalContent').innerHTML=''; }
+
+/* ---------- Utility renders ---------- */
+function renderMaster(){
+  // categories list
+  const cl = $('#categoryList'); cl.innerHTML = cats.map((c,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><div class="pill">${c}</div><button class="btn danger" onclick="deleteCategory(${i})">Delete</button></div>`).join('');
+  // normal shop table
+  const ns = $('#ns_table'); ns.innerHTML = (shops.normal||[]).map(it => `<div class="card" style="margin-bottom:6px;"><div style="font-weight:700">${it.name}</div><div class="small muted">Price:${it.price} • Stock:${it.stock??'∞'}</div></div>`).join('');
+}
+function deleteCategory(i){ if(!isMasterUser()) return alert('Master only'); cats.splice(i,1); save(LS.cats,cats); renderMaster(); pushLog('category deleted', sessionUser); }
+function renderOwner(){ $('#ps_table').innerHTML = (shops.premium||[]).map(it=>`<div class="card" style="margin-bottom:6px;"><div style="font-weight:700">${it.name}</div><div class="small muted">${it.price} coins • Stock: ${it.stock??'∞'}</div></div>`).join(''); refreshLogsUI(); }
+
+/* ---------- Export CSV (codes) ---------- */
+$('#exportCSV').addEventListener('click', ()=> {
+  if(!isAdminUser()) return alert('Admins only');
+  const rows = [['code','type','reward','name','stock','viewable','category']];
+  codes.forEach(c => rows.push([c.code,c.type,c.reward,c.name,c.stock,c.viewable,c.category]));
+  const csv = rows.map(r => r.map(cell => `"${(''+cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'codes.csv'; a.click(); URL.revokeObjectURL(url);
+});
+
+/* ---------- Utility: show/hide on load ---------- */
+function initUIBindings(){
+  // header quick buttons
+  $('#btnRedeemer').addEventListener('click', ()=> showSection('redeemerPanel'));
+  $('#btnShops').addEventListener('click', ()=> showSection('shopsPanel'));
+  $('#btnSupport').addEventListener('click', ()=> showSection('supportPanel'));
+  $('#goRedeem').addEventListener('click', ()=> showSection('redeemerPanel'));
+  // send chat quick binding
+  $('#sendChatBtn').addEventListener('click', ()=> {
+    if(!isLogged()) return alert('Sign in to chat');
+    const msg = $('#chatInput').value.trim(); if(!msg) return;
+    chat.push({ user: sessionUser, msg, t: now() }); save(LS.chat, chat); $('#chatInput').value=''; refreshChatUI();
+  });
+  // save theme
+  $('#saveTheme').addEventListener('click', ()=> {
+    const t = $('#themeSelect').value;
+    if(sessionUser){ users[sessionUser].theme = t; save(LS.users, users); }
+    alert('Theme saved locally');
+  });
+  // redeem Enter key
+  $('#redeemInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('#redeemBtn').click(); });
+  // master/owner toggles etc
+  $('#master_addAdminCode').addEventListener('click', ()=> {
+    // bound above
+  });
+  // ticket/request render
+  renderCatalog();
+  renderShops();
+  renderAdminCodesTable();
+  refreshChatUI();
+  refreshLogsUI();
+  buildNav();
+}
+
+/* ---------- Misc helpers ---------- */
+function scrollTo(sel){ document.querySelector(sel).scrollIntoView({behavior:'smooth'}); }
+
+/* ---------- Boot ---------- */
+(function boot(){
+  initUIBindings();
+  refreshUIForSession();
+  // auto-show auth panel if not logged
+  if(!sessionUser) showSection('authPanel'); else showSection('dashboardPanel');
+})();
+
+</script>
+</body>
+</html>
